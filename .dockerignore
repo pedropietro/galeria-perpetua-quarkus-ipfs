@@ -1,0 +1,8 @@
+.git
+target
+var
+.quinoa
+src/main/webui/node_modules
+src/main/webui/dist
+tools
+*.md

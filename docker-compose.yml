@@ -1,0 +1,64 @@
+services:
+  floci:
+    image: floci/floci:2.5.0
+    ports:
+      - "4566:4566"
+    environment:
+      FLOCI_HOSTNAME: floci
+      FLOCI_STORAGE_MODE: hybrid
+      FLOCI_STORAGE_PERSISTENT_PATH: /app/data
+    volumes:
+      - floci-data:/app/data
+      - ./deploy/floci/ready.d:/etc/floci/init/ready.d:ro
+      - ./deploy/floci/healthcheck.sh:/healthcheck.sh:ro
+    healthcheck:
+      test: ["CMD", "bash", "/healthcheck.sh"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+      start_period: 5s
+
+  kubo:
+    image: ipfs/kubo:v0.43.1
+    ports:
+      - "5001:5001"
+      - "8081:8080"
+    volumes:
+      - kubo-data:/data/ipfs
+    healthcheck:
+      test: ["CMD-SHELL", "ipfs --api=/ip4/127.0.0.1/tcp/5001 diag healthy >/dev/null 2>&1 || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 15s
+
+  app:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      QUARKUS_DATASOURCE_JDBC_URL: jdbc:h2:file:/data/h2/acervo;DB_CLOSE_DELAY=-1
+      QUARKUS_IPFS_STORAGE_PATH: /data/ipfs
+      QUARKUS_IPFS_KUBO_API_URL: http://kubo:5001
+      QUARKUS_S3_ENDPOINT_OVERRIDE: http://floci:4566
+      ACERVO_KUBO_GATEWAY_URL: http://127.0.0.1:8081
+      ACERVO_S3_BUCKET: acervo
+    volumes:
+      - acervo-data:/data
+      - ./deploy/app/healthcheck.sh:/app/healthcheck.sh:ro
+    depends_on:
+      floci:
+        condition: service_healthy
+      kubo:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "bash", "/app/healthcheck.sh"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 40s
+
+volumes:
+  floci-data:
+  kubo-data:
+  acervo-data:
