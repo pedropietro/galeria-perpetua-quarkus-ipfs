@@ -11,7 +11,8 @@ import jakarta.inject.Inject;
 /**
  * Test double. Re-imports through DagService so the upload flow can assert that
  * the same bytes still produce the same CID when the pin step runs.
- * The real Kubo pinner is not interchangeable: KuboClient.addFile does not ask for raw leaves.
+ * KuboClient.addFile asks Kubo for this same UnixFS layout, so the stand-in CID
+ * is the one a real pin would return.
  */
 @ApplicationScoped
 @IfBuildProfile("test")
@@ -22,7 +23,7 @@ public class LocalContentPinner implements ContentPinner {
 
     @Override
     public PinOutcome pin(byte[] data) {
-        String cid = dag.addFile("pin.bin", new ByteArrayInputStream(data)).join();
+        String cid = dag.addFile(new ByteArrayInputStream(data)).join();
         return new PinOutcome(cid, PinStatus.PINNED, "pinner local de teste");
     }
 }

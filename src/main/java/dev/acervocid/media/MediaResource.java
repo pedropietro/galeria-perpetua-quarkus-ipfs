@@ -43,7 +43,7 @@ public class MediaResource {
     @Consumes(MediaType.MULTIPART_FORM_DATA)
     public PreviewResult preview(@RestForm("file") FileUpload file) {
         byte[] bytes = read(file);
-        return acervo.preview(file.fileName(), bytes);
+        return acervo.preview(bytes);
     }
 
     @POST

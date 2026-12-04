@@ -2,7 +2,7 @@
 
 Galeria de mídia imutável. O arquivo não tem outro nome: o CID IPFS calculado pelo nó embutido é a identidade. Os mesmos bytes produzem sempre o mesmo CID. A ficha no H2, o original e a miniatura no S3 e o pin no Kubo são índices dessa identidade, não um substituto dela.
 
-Amostra da extensão [quarkus-ipfs](https://github.com/pedropietro/quarkus-ipfs) `0.11.0`.
+Amostra da extensão [quarkus-ipfs](https://github.com/pedropietro/quarkus-ipfs) `1.0.1`.
 
 [Português](#português) · [English](#english)
 
@@ -26,7 +26,7 @@ Soltar o mesmo arquivo de novo devolve o mesmo CID e aponta a ficha existente. M
 4. Abra a ficha: versão, codec, multihash, chaves S3, estado do pin e o CID que o Kubo devolveu.
 5. **Verificar agora** relê o S3, recalcula o CID, confere o bloco local e compara `DagService.writeFile` com `DagService.getFile`.
 
-Arquivos de até 256 KiB saem como CID **raw**, e o Kubo 0.43.1 devolve o mesmo CID. Acima disso o codec vira `dag-pb` e o CID do Kubo deixa de coincidir. `DagService.addFile` recebe o nome, mas o CID é só dos bytes.
+Arquivos de até 256 KiB saem como CID **raw**. Acima disso o codec vira `dag-pb`, com folhas cruas de 256 KiB e no máximo 174 links por nó. O `KuboClient.addFile` pede esse mesmo layout ao Kubo 0.43.1, então o CID do pin coincide com o do nó embutido. A importação usa `DagService.addFile(InputStream)`: o nome do arquivo não entra no cálculo.
 
 ### Arquitetura
 
@@ -58,7 +58,7 @@ O pin é o `KuboClient.addFile(input, true)` contra o Kubo do Compose. O blockst
 | --- | --- |
 | Java | 21 |
 | Quarkus BOM | 4.0.1 |
-| quarkus-ipfs | 0.11.0 |
+| quarkus-ipfs | 1.0.1 |
 | quarkus-quinoa | 4.0.1 |
 | quarkus-amazon-s3 | 4.0.0 |
 | Hibernate ORM (via BOM) | 8.0.0.CR2 |
@@ -150,22 +150,25 @@ O `endpoint-override` desliga o Dev Service. Sem ele, os dois Floci disputam a p
 
 Limite desta amostra: 16 MiB por arquivo. `GET /api/node` devolve o peer, o caminho do blockstore, a URL do Kubo e o bucket.
 
-### Observação sobre o quarkus-ipfs 0.11.0
+### Observação sobre o quarkus-ipfs 1.0.1
 
-Medido contra Kubo v0.43.1:
+Medido contra Kubo v0.43.1, a partir da 0.12.0 e ainda nesta 1.0.1:
 
-- Até 256 KiB o CID do `DagService` e o do `KuboClient.addFile(..., true)` são o mesmo CID raw, e `pin/ls` lista esse CID.
-- 300 KiB já diverge. Os dois CIDs são `dag-pb` e o Kubo chega a pinar, mas não é o CID da ficha. O `add` do cliente pede só `cid-version=1`; não há parâmetro para folhas cruas nem para o teto de 174 links que o `DagService` usa. A amostra guarda os dois CIDs e não chama isso de falha de integridade.
+- `KuboClient.addFile(input, true)` pede CIDv1, SHA-256, blocos de 256 KiB, folhas cruas, DAG balanceado e no máximo 174 links por nó. Os mesmos bytes recebem o mesmo CID de `DagService.addFile(InputStream)`.
+- Até um bloco o CID continua **raw**. Acima disso os dois lados usam `dag-pb` e o `pin/ls` lista o CID da ficha.
+- Reimportar um arquivo de vários blocos gravado pela 0.11.0 ou anterior pode gerar outro CID raiz. Os blocos antigos continuam legíveis. Esta amostra calcula a identidade de novo a cada catalogação, então uma ficha antiga de arquivo grande não é o mesmo CID que a 1.0.1 produziria.
 
-`DagService.addFile(String name, InputStream)` não usa `name` no CID. Dois nomes com os mesmos bytes são o mesmo arquivo.
+`DagService.addFile(String name, InputStream)` está obsoleto e ignora `name`. A amostra usa só `addFile(InputStream)`.
 
-Juntar `future.join()` de `DagService` ou `BlockService` dentro de um `@Transactional` do Narayana coloca o worker do `ManagedExecutor` na mesma transação. O commit pode falhar com “multiple threads active” / “Enlisted connection used without active transaction”. O serviço desta amostra faz o IPFS fora da transação e abre uma transação curta só para o H2.
+O executor da extensão limpa a transação JTA do chamador. Juntar um `future.join()` de `DagService` ou `BlockService` dentro de um `@Transactional` deixa a transação do chamador na thread dele, em vez de inscrever o worker e falhar com “multiple threads active”. O serviço desta amostra continua fazendo o IPFS fora da transação e abre uma transação curta só para o H2.
+
+A 1.0.1 também manda as respostas Bitswap num stream dedicado e publica o descritor da extensão com `status: stable`. Esta amostra deixa `quarkus.ipfs.run-bitswap=false`: a leitura local não depende da rede.
 
 ## English
 
 Acervo CID is a small immutable media gallery. The IPFS CID from the embedded Nabu node is the file's identity: the same bytes always yield the same CID. The H2 row, the original and the JPEG thumbnail in S3, and the Kubo pin are indexes of that identity. They do not replace it.
 
-This repository is a sample of the [quarkus-ipfs](https://github.com/pedropietro/quarkus-ipfs) extension, version `0.11.0`.
+This repository is a sample of the [quarkus-ipfs](https://github.com/pedropietro/quarkus-ipfs) extension, version `1.0.1`.
 
 ### What the application does
 
@@ -185,7 +188,7 @@ Dropping the same file again returns the same CID and points at the existing rec
 4. Open the record: version, codec, multihash, S3 keys, pin state, and the CID Kubo returned.
 5. **Verificar agora** rereads S3, recomputes the CID, checks the local block, and compares `DagService.writeFile` with `DagService.getFile`. The button label is Portuguese.
 
-Files up to 256 KiB are stored as a **raw** CID, and Kubo 0.43.1 returns that same CID. Above that size the codec becomes `dag-pb` and Kubo's CID no longer matches. `DagService.addFile` receives the name, but the CID is computed from the bytes alone.
+Files up to 256 KiB are stored as a **raw** CID. Above that size the codec becomes `dag-pb`, with raw 256 KiB leaves and at most 174 links per node. `KuboClient.addFile` asks Kubo 0.43.1 for that same layout, so the pin CID matches the embedded node. Import uses `DagService.addFile(InputStream)`: the file name is not part of the CID.
 
 ### Architecture
 
@@ -217,7 +220,7 @@ Pinning is `KuboClient.addFile(input, true)` against the Kubo service from Compo
 | --- | --- |
 | Java | 21 |
 | Quarkus BOM | 4.0.1 |
-| quarkus-ipfs | 0.11.0 |
+| quarkus-ipfs | 1.0.1 |
 | quarkus-quinoa | 4.0.1 |
 | quarkus-amazon-s3 | 4.0.0 |
 | Hibernate ORM (via the BOM) | 8.0.0.CR2 |
@@ -309,13 +312,16 @@ QUARKUS_S3_ENDPOINT_OVERRIDE=http://127.0.0.1:4566 ./mvnw quarkus:dev
 
 This sample accepts at most 16 MiB per file. `GET /api/node` returns the peer, the blockstore path, the Kubo URL, and the bucket.
 
-### Note on quarkus-ipfs 0.11.0
+### Note on quarkus-ipfs 1.0.1
 
-Measured against Kubo v0.43.1:
+Measured against Kubo v0.43.1, since 0.12.0 and still in this 1.0.1 release:
 
-- Up to 256 KiB, the `DagService` CID and the `KuboClient.addFile(..., true)` CID are the same raw CID, and `pin/ls` lists that CID.
-- At 300 KiB they already diverge. Both CIDs are `dag-pb` and Kubo does pin a CID, but it is not the record's CID. The client's `add` asks only for `cid-version=1`. There is no parameter for raw leaves or for the 174-link cap that `DagService` uses. The sample stores both CIDs and does not treat the difference as an integrity failure.
+- `KuboClient.addFile(input, true)` asks for CIDv1, SHA-256, 256 KiB chunks, raw leaves, a balanced DAG, and at most 174 links per node. The same bytes get the same CID from `DagService.addFile(InputStream)`.
+- A file of at most one chunk stays **raw**. Above that, both sides use `dag-pb`, and `pin/ls` lists the record's CID.
+- Re-importing a multi-block file stored by 0.11.0 or earlier can yield a new root CID. The old blocks remain readable. This sample computes the identity again on each catalog, so an old large-file record is not the CID 1.0.1 would produce.
 
-`DagService.addFile(String name, InputStream)` does not use `name` in the CID. Two names with the same bytes are the same file.
+`DagService.addFile(String name, InputStream)` is deprecated and ignores `name`. This sample calls only `addFile(InputStream)`.
 
-Joining a `DagService` or `BlockService` future inside a Narayana `@Transactional` method puts the `ManagedExecutor` worker on the same transaction. Commit can fail with “multiple threads active” / “Enlisted connection used without active transaction”. This sample does the IPFS work outside the transaction and opens a short transaction only for H2.
+The extension's executor clears the caller's JTA transaction. Joining a `DagService` or `BlockService` future inside a Narayana `@Transactional` method leaves that transaction on the caller's thread, instead of enlisting the worker and failing with “multiple threads active”. This sample still does the IPFS work outside the transaction and opens a short transaction only for H2.
+
+Release 1.0.1 also sends Bitswap replies on a dedicated stream and publishes the extension descriptor with `status: stable`. This sample sets `quarkus.ipfs.run-bitswap=false`: local reads do not use the network.

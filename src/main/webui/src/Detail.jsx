@@ -136,7 +136,7 @@ export function Detail() {
         <p className="prose">
           {item.codec === 'raw'
             ? 'Cabe num bloco só. O CID aponta para os bytes crus, sem envelope UnixFS. Por isso o nome do arquivo não entra na conta.'
-            : 'O arquivo passou de um bloco. O CID é a raiz UnixFS montada pelo DagService, com folhas de 256 KiB.'}
+            : 'O arquivo passou de um bloco. O CID é a raiz UnixFS do DagService: folhas cruas de 256 KiB e no máximo 174 links por nó. O KuboClient pede o mesmo layout, então o CID do pin deve coincidir.'}
         </p>
         <dl className="facts">
           <div>
@@ -263,7 +263,7 @@ function pinCopy(item) {
     return 'O Kubo pinou o mesmo CID que o acervo usa como identidade.'
   }
   if (item.pinStatus === 'PINNED') {
-    return 'O Kubo pinou uma cópia, mas o CID dele não é o desta ficha. Arquivos de até 256 KiB coincidem (CID raw). Acima disso os dois lados usam dag-pb, e mesmo assim o UnixFS diverge: KuboClient.addFile só pede cid-version=1, sem o mesmo corte de 256 KiB e o teto de 174 links do DagService. A identidade da ficha continua sendo o CID do nó embutido. O pin/ls confirma o CID do Kubo.'
+    return 'O Kubo pinou uma cópia, mas o CID dele não é o desta ficha. O quarkus-ipfs 1.0.1 pede nos dois lados o mesmo UnixFS: folhas cruas, blocos de 256 KiB e no máximo 174 links. Essa diferença não é o comportamento esperado. A identidade da ficha continua sendo o CID do nó embutido. O pin/ls confirma o CID do Kubo.'
   }
   return 'O pin não foi confirmado. O nó embutido não guarda pin; sem o Kubo, a ficha existe e o bloco local também, mas nada impede uma coleta de lixo do lado do Kubo.'
 }

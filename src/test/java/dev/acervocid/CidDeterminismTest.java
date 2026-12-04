@@ -32,7 +32,10 @@ class CidDeterminismTest {
     @Test
     void sameBytesAlwaysProduceTheSameCid() {
         byte[] payload = "acervo-cid: os mesmos bytes".getBytes(StandardCharsets.UTF_8);
-        String first = dag.addFile("um.txt", new ByteArrayInputStream(payload)).join();
+        String first = dag.addFile(new ByteArrayInputStream(payload)).join();
+        String again = dag.addFile(new ByteArrayInputStream(payload)).join();
+        assertEquals(first, again);
+        // The named overload is deprecated and ignores the name. The CID stays address-only.
         String renamed = dag.addFile("outro-nome.txt", new ByteArrayInputStream(payload)).join();
         assertEquals(first, renamed);
 

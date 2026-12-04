@@ -40,9 +40,9 @@ public class AcervoService {
     @Inject
     Thumbnailer thumbnailer;
 
-    public PreviewResult preview(String filename, byte[] bytes) {
+    public PreviewResult preview(byte[] bytes) {
         byte[] payload = requireBytes(bytes);
-        String cid = importCid(filename, payload);
+        String cid = importCid(payload);
         CidFacts facts = CidFacts.of(cid);
         MediaItem existing = inTx(() -> MediaItem.find("cid", cid).firstResult());
         return new PreviewResult(
@@ -60,7 +60,7 @@ public class AcervoService {
 
     public IngestResult ingest(String name, String filename, String contentType, byte[] bytes) {
         byte[] payload = requireBytes(bytes);
-        String cid = importCid(filename, payload);
+        String cid = importCid(payload);
         MediaItem existing = inTx(() -> MediaItem.find("cid", cid).firstResult());
         if (existing != null) {
             return new IngestResult(true, "Estes bytes já estavam no acervo. O CID não mudou.", view(existing));
@@ -136,7 +136,7 @@ public class AcervoService {
         String ipfsSha = Hashes.sha256(fromIpfs);
         byte[] fromS3 = objects.get(item.s3OriginalKey);
         String s3Sha = Hashes.sha256(fromS3);
-        String recomputed = importCid(item.name, fromS3);
+        String recomputed = importCid(fromS3);
         boolean rawMatches = !"raw".equals(item.codec) || java.util.Arrays.equals(root, fromS3);
         boolean ipfsOk = ipfsSha.equals(item.sha256) && fromIpfs.length == item.sizeBytes;
         boolean s3Ok = s3Sha.equals(item.sha256) && fromS3.length == item.sizeBytes;
@@ -213,10 +213,9 @@ public class AcervoService {
         return QuarkusTransaction.requiringNew().call(work::get);
     }
 
-    private String importCid(String filename, byte[] payload) {
-        String leafName = filename == null || filename.isBlank() ? "arquivo.bin" : filename;
+    private String importCid(byte[] payload) {
         try {
-            return dag.addFile(leafName, new ByteArrayInputStream(payload)).join();
+            return dag.addFile(new ByteArrayInputStream(payload)).join();
         } catch (RuntimeException failure) {
             LOG.error("DagService.addFile falhou.", failure);
             throw new ApiException(502, "O nó IPFS não importou o arquivo.");
