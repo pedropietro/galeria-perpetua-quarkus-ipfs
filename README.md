@@ -183,7 +183,7 @@ Dropping the same file again returns the same CID and points at the existing rec
 2. Drop the same file again. The CID does not change, and the existing record is selected.
 3. Change one byte and the CID changes.
 4. Open the record: version, codec, multihash, S3 keys, pin state, and the CID Kubo returned.
-5. **Verify now** rereads S3, recomputes the CID, checks the local block, and compares `DagService.writeFile` with `DagService.getFile`.
+5. **Verificar agora** rereads S3, recomputes the CID, checks the local block, and compares `DagService.writeFile` with `DagService.getFile`. The button label is Portuguese.
 
 Files up to 256 KiB are stored as a **raw** CID, and Kubo 0.43.1 returns that same CID. Above that size the codec becomes `dag-pb` and Kubo's CID no longer matches. `DagService.addFile` receives the name, but the CID is computed from the bytes alone.
 
@@ -269,7 +269,7 @@ In the UI:
 3. Catalog it. The record opens with the S3 keys and the pin state.
 4. Drop the same file again. The CID stays the same and the response marks a duplicate.
 5. Change one byte and repeat. The CID changes.
-6. On the record, use **Verify now**. The report should say the file is still intact.
+6. On the record, use **Verificar agora**. The report should say the file is still intact.
 
 One API cycle, with the stack running:
 
