@@ -1,4 +1,4 @@
-# Acervo CID
+# Galeria Perpétua IPFS
 
 Galeria de mídia imutável. O arquivo não tem outro nome: o CID IPFS calculado pelo nó embutido é a identidade. Os mesmos bytes produzem sempre o mesmo CID. A ficha no H2, o original e a miniatura no S3 e o pin no Kubo são índices dessa identidade, não um substituto dela.
 
