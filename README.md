@@ -145,6 +145,29 @@ No PowerShell, inicie o Quarkus com `.\mvnw.cmd quarkus:dev`.
 
 O Quarkus lê o `.env` automaticamente. O endpoint do exemplo vale para o perfil `dev` e desativa o Dev Service de S3. Para voltar a usar o Dev Service, comente a linha do endpoint no `.env`.
 
+##### Roundtrip em PowerShell
+
+Com o Floci e o Kubo do Compose prontos e o Quarkus em modo dev na porta 8080, abra outro PowerShell na raiz do projeto e rode o teste.
+
+```powershell
+.\scripts\roundtrip.ps1
+```
+
+Se o serviço `app` do Compose já estiver usando a porta 8080, inicie o Quarkus no host na porta 8082.
+
+```powershell
+.\mvnw.cmd "-Dquarkus.http.port=8082" quarkus:dev
+```
+
+Em outro PowerShell, na raiz do projeto, use `BASE` para apontar o script para a API do Quarkus em modo dev.
+
+```powershell
+$env:BASE = 'http://127.0.0.1:8082'
+.\scripts\roundtrip.ps1
+```
+
+O script acessa o Floci na porta 4566 e o Kubo na 5001 por padrão. A última linha de uma execução bem-sucedida é `roundtrip ok`.
+
 ### Fluxo de uma catalogação
 
 1. `POST /api/media/preview` importa os bytes com `DagService.addFile` e devolve o CID. Isso já grava blocos no nó local.
@@ -312,6 +335,29 @@ docker compose up -d --wait floci kubo
 In PowerShell, start Quarkus with `.\mvnw.cmd quarkus:dev`.
 
 Quarkus reads `.env` automatically. The example endpoint applies to the `dev` profile and disables the S3 Dev Service. To use the Dev Service again, comment out the endpoint line in `.env`.
+
+##### PowerShell roundtrip
+
+With Compose's Floci and Kubo ready and Quarkus running in dev mode on port 8080, open another PowerShell terminal in the project root and run the test.
+
+```powershell
+.\scripts\roundtrip.ps1
+```
+
+If the Compose `app` service is already using port 8080, start Quarkus on the host on port 8082.
+
+```powershell
+.\mvnw.cmd "-Dquarkus.http.port=8082" quarkus:dev
+```
+
+In another PowerShell terminal at the project root, set `BASE` to point the script at the Quarkus dev API.
+
+```powershell
+$env:BASE = 'http://127.0.0.1:8082'
+.\scripts\roundtrip.ps1
+```
+
+The script uses port 4566 for Floci and port 5001 for Kubo by default. A successful run ends with `roundtrip ok`.
 
 ### One cataloging flow
 
