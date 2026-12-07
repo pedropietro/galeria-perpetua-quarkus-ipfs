@@ -67,7 +67,7 @@ try {
     $upload = Invoke-RoundtripRequest -Client $client -Method POST -Uri "$baseUrl/api/media" -Content $form
     $uploadJson = $utf8.GetString($upload.Body)
     Write-Output $uploadJson
-    $record = $uploadJson | ConvertFrom-Json
+    $record = ($uploadJson | ConvertFrom-Json).item
     $cid = $record.cid
     $kuboCid = $record.kuboCid
     if ([string]::IsNullOrWhiteSpace($cid)) {
