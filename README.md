@@ -112,10 +112,14 @@ Na interface:
 5. Altere um byte e repita. O CID muda.
 6. Na ficha, use **Verificar agora**. O relatório deve dizer que o arquivo continua íntegro.
 
-Um ciclo pela API, com o stack no ar:
+Com o stack no ar, execute o ciclo da API em Bash ou PowerShell.
 
 ```sh
 ./scripts/roundtrip.sh
+```
+
+```powershell
+.\scripts\roundtrip.ps1
 ```
 
 O script cria um texto, faz `POST /api/media`, lê a ficha, o conteúdo, a rota IPFS e a miniatura, confere `intact: true`, baixa original e miniatura direto do Floci e, se houver CID do Kubo, consulta `pin/ls`. A última linha é `roundtrip ok`.
@@ -276,10 +280,14 @@ In the UI:
 5. Change one byte and repeat. The CID changes.
 6. On the record, use **Verificar agora**. The report should say the file is still intact.
 
-One API cycle, with the stack running:
+With the stack running, run one API cycle in Bash or PowerShell.
 
 ```sh
 ./scripts/roundtrip.sh
+```
+
+```powershell
+.\scripts\roundtrip.ps1
 ```
 
 The script writes a text file, `POST`s it to `/api/media`, reads the record, the content, the IPFS route, and the thumbnail, checks `intact: true`, downloads the original and the thumbnail straight from Floci, and, when Kubo returned a CID, queries `pin/ls`. The last line is `roundtrip ok`.
