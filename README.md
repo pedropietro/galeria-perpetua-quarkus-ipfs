@@ -112,10 +112,14 @@ Na interface:
 5. Altere um byte e repita. O CID muda.
 6. Na ficha, use **Verificar agora**. O relatório deve dizer que o arquivo continua íntegro.
 
-Um ciclo pela API, com o stack no ar:
+Com o stack no ar, execute o ciclo da API em Bash ou PowerShell.
 
 ```sh
 ./scripts/roundtrip.sh
+```
+
+```powershell
+.\scripts\roundtrip.ps1
 ```
 
 O script cria um texto, faz `POST /api/media`, lê a ficha, o conteúdo, a rota IPFS e a miniatura, confere `intact: true`, baixa original e miniatura direto do Floci e, se houver CID do Kubo, consulta `pin/ls`. A última linha é `roundtrip ok`.
@@ -128,16 +132,18 @@ Pré-requisitos: JDK 21, Maven 3.9+ (ou `./mvnw`) e Node.js 22 no `PATH`. O Quin
 ./mvnw quarkus:dev
 ```
 
-Sem Compose, o Dev Service de S3 sobe um Floci para o perfil `dev`. O pin fica `FAILED` até existir um Kubo em `http://127.0.0.1:5001`. A ficha, o CID e o S3 funcionam mesmo assim. A UI fica em [http://127.0.0.1:8080](http://127.0.0.1:8080). O Vite do Quinoa escuta em 5174 e o Quarkus faz o proxy.
+O Dev Service de S3 sobe um Floci para o perfil `dev` quando o endpoint do S3 está sem configuração. O pin fica `FAILED` até existir um Kubo em `http://127.0.0.1:5001`. A ficha, o CID e o S3 funcionam mesmo assim. A UI fica em [http://127.0.0.1:8080](http://127.0.0.1:8080). O Vite do Quinoa escuta em 5174 e o Quarkus faz o proxy.
 
-Para usar o Floci e o Kubo do Compose, sem construir a imagem do app:
+Para usar o Floci e o Kubo do Compose com o Quarkus no host, copie `.env.example` para `.env` na raiz do projeto. Use `cp .env.example .env` no Bash ou `Copy-Item .env.example .env` no PowerShell. Se o `.env` já existir, acrescente a linha do exemplo ao arquivo.
 
 ```sh
-docker compose up floci kubo
-QUARKUS_S3_ENDPOINT_OVERRIDE=http://127.0.0.1:4566 ./mvnw quarkus:dev
+docker compose up -d --wait floci kubo
+./mvnw quarkus:dev
 ```
 
-O `endpoint-override` desliga o Dev Service. Sem ele, os dois Floci disputam a porta 4566.
+No PowerShell, inicie o Quarkus com `.\mvnw.cmd quarkus:dev`.
+
+O Quarkus lê o `.env` automaticamente. O endpoint do exemplo vale para o perfil `dev` e desativa o Dev Service de S3. Para voltar a usar o Dev Service, comente a linha do endpoint no `.env`.
 
 ### Fluxo de uma catalogação
 
@@ -274,10 +280,14 @@ In the UI:
 5. Change one byte and repeat. The CID changes.
 6. On the record, use **Verificar agora**. The report should say the file is still intact.
 
-One API cycle, with the stack running:
+With the stack running, run one API cycle in Bash or PowerShell.
 
 ```sh
 ./scripts/roundtrip.sh
+```
+
+```powershell
+.\scripts\roundtrip.ps1
 ```
 
 The script writes a text file, `POST`s it to `/api/media`, reads the record, the content, the IPFS route, and the thumbnail, checks `intact: true`, downloads the original and the thumbnail straight from Floci, and, when Kubo returned a CID, queries `pin/ls`. The last line is `roundtrip ok`.
@@ -290,16 +300,18 @@ Requirements: JDK 21, Maven 3.9+ (or `./mvnw`), and Node.js 22 on `PATH`. Quinoa
 ./mvnw quarkus:dev
 ```
 
-Without Compose, the S3 Dev Service starts a Floci container for the `dev` profile. The pin stays `FAILED` until a Kubo node is listening at `http://127.0.0.1:5001`. The record, the CID, and S3 still work. The UI is at [http://127.0.0.1:8080](http://127.0.0.1:8080). Quinoa's Vite listens on 5174 and Quarkus proxies it.
+The S3 Dev Service starts a Floci container for the `dev` profile when the S3 endpoint is unset. The pin stays `FAILED` until a Kubo node is listening at `http://127.0.0.1:5001`. The record, the CID, and S3 still work. The UI is at [http://127.0.0.1:8080](http://127.0.0.1:8080). Quinoa's Vite listens on 5174 and Quarkus proxies it.
 
-To use Compose's Floci and Kubo without building the app image:
+To use Compose's Floci and Kubo with Quarkus running on the host, copy `.env.example` to `.env` in the project root. Use `cp .env.example .env` in Bash or `Copy-Item .env.example .env` in PowerShell. If `.env` already exists, add the line from the example to it.
 
 ```sh
-docker compose up floci kubo
-QUARKUS_S3_ENDPOINT_OVERRIDE=http://127.0.0.1:4566 ./mvnw quarkus:dev
+docker compose up -d --wait floci kubo
+./mvnw quarkus:dev
 ```
 
-`endpoint-override` turns the Dev Service off. Without it, the two Floci containers both try to bind port 4566.
+In PowerShell, start Quarkus with `.\mvnw.cmd quarkus:dev`.
+
+Quarkus reads `.env` automatically. The example endpoint applies to the `dev` profile and disables the S3 Dev Service. To use the Dev Service again, comment out the endpoint line in `.env`.
 
 ### One cataloging flow
 

@@ -6,3 +6,4 @@ src/main/webui/dist/
 .idea/
 *.iml
 .DS_Store
+/.env
