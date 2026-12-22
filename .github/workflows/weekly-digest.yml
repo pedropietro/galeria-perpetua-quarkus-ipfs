@@ -1,0 +1,50 @@
+name: Weekly Stack Digest
+
+on:
+  schedule:
+    - cron: '0 12 * * 1'  # Every Monday at 12:00 UTC
+  workflow_dispatch:      # Allow manual runs
+
+jobs:
+  digest:
+    runs-on: ubuntu-latest
+    permissions:
+      discussions: write
+      contents: read
+
+    steps:
+      - name: Checkout this repository (stack source)
+        uses: actions/checkout@v4
+        with:
+          path: target-repo
+
+      - name: Checkout digest tool
+        uses: actions/checkout@v4
+        with:
+          repository: pedropietro/dailydev-github-weekly-digest
+          path: digest-tool
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install dependencies
+        working-directory: digest-tool
+        run: npm install
+
+      - name: Generate and publish digest
+        working-directory: digest-tool
+        env:
+          DAILYDEV_TOKEN: ${{ secrets.DAILYDEV_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO_ROOT: ${{ github.workspace }}/target-repo
+          REPO_OWNER: ${{ github.repository_owner }}
+          REPO_NAME: ${{ github.event.repository.name }}
+          DEBUG: '1'
+        run: |
+          node src/index.js | tee digest.md
+          echo "### Digest generated" >> $GITHUB_STEP_SUMMARY
+          echo '```markdown' >> $GITHUB_STEP_SUMMARY
+          cat digest.md >> $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY
